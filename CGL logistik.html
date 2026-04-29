@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Rekap - PT Cakrawala Global Logistik</title>
+    <style>
+        :root {
+            --primary: #0f172a;
+            --accent: #3b82f6;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --bg: #f8fafc;
+            --card-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+        }
+
+        body { 
+            font-family: 'Inter', -apple-system, sans-serif; 
+            background: var(--bg); color: #1e293b; margin: 0; padding-bottom: 50px;
+        }
+
+        header { 
+            background: var(--primary); color: white; padding: 25px 15px; 
+            text-align: center; border-bottom: 5px solid var(--accent);
+        }
+
+        .container { padding: 15px; max-width: 850px; margin: auto; }
+
+        /* Recap Cards */
+        .dashboard { 
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); 
+            gap: 12px; margin-bottom: 20px; 
+        }
+        .stat-card { 
+            background: white; padding: 15px; border-radius: 12px; text-align: center;
+            box-shadow: var(--card-shadow); border: 1px solid #e2e8f0;
+        }
+        .stat-card span { display: block; font-size: 0.7rem; font-weight: 800; color: #64748b; margin-bottom: 5px; }
+        .stat-card b { font-size: 1.4rem; color: var(--primary); }
+
+        .card { 
+            background: white; padding: 20px; border-radius: 16px; 
+            margin-bottom: 20px; box-shadow: var(--card-shadow);
+        }
+
+        h3 { margin: 0 0 15px 0; font-size: 1.1rem; color: var(--primary); border-left: 4px solid var(--accent); padding-left: 10px; }
+
+        .grid-form { 
+            display: grid; grid-template-columns: 1fr 1fr; gap: 10px; 
+        }
+
+        @media (max-width: 600px) { .grid-form { grid-template-columns: 1fr; } }
+
+        input, select, button { 
+            width: 100%; padding: 12px; margin: 5px 0; 
+            border: 1.5px solid #cbd5e1; border-radius: 8px; font-size: 0.9rem; box-sizing: border-box;
+        }
+
+        input:focus { border-color: var(--accent); outline: none; }
+
+        button { 
+            background: var(--accent); color: white; border: none; font-weight: bold; cursor: pointer; transition: 0.2s;
+        }
+        button:hover { opacity: 0.9; }
+
+        .btn-save { background: var(--primary); padding: 15px; margin-top: 10px; }
+        .btn-csv { background: var(--success); }
+
+        /* Table */
+        .table-wrapper { overflow-x: auto; margin-top: 10px; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.85rem; min-width: 600px; }
+        th { background: #f1f5f9; padding: 12px; text-align: left; color: #475569; }
+        td { padding: 12px; border-bottom: 1px solid #f1f5f9; vertical-align: top; }
+
+        .status-tag { 
+            padding: 4px 8px; border-radius: 6px; font-size: 0.7rem; font-weight: bold; color: white;
+        }
+        .Proses { background: var(--warning); }
+        .Transit { background: var(--accent); }
+        .Selesai { background: var(--success); }
+
+        .time-stamp { font-size: 0.7rem; color: #94a3b8; display: block; margin-top: 4px; }
+    </style>
+</head>
+<body>
+
+<header>
+    <div style="font-weight: 900; font-size: 1.4rem; letter-spacing: 1px;">PT CAKRAWALA GLOBAL LOGISTIK</div>
+    <div style="font-size: 0.8rem; opacity: 0.7; margin-top: 5px;">SISTEM PENDATAAN & REKAPITULASI INTERNAL</div>
+</header>
+
+<div class="container">
+    
+    <div class="dashboard">
+        <div class="stat-card"><span>TOTAL DATA</span><b id="total">0</b></div>
+        <div class="stat-card"><span>PROSES</span><b id="countProses">0</b></div>
+        <div class="stat-card"><span>TRANSIT</span><b id="countTransit">0</b></div>
+        <div class="stat-card"><span>SELESAI</span><b id="countSelesai">0</b></div>
+    </div>
+
+    <div class="card">
+        <h3>✍️ Form Input Pengiriman</h3>
+        <div class="grid-form">
+            <div>
+                <label><small>Nama Customer (Pengirim)</small></label>
+                <input type="text" id="customer" placeholder="Contoh: PT Maju Jaya">
+            </div>
+            <div>
+                <label><small>Nama Penerima</small></label>
+                <input type="text" id="penerima" placeholder="Nama Pelanggan">
+            </div>
+            <div>
+                <label><small>Nomor Resi / AWB</small></label>
+                <input type="text" id="resi" placeholder="CGL-XXXXXX">
+            </div>
+            <div>
+                <label><small>Petugas Admin/Penerima</small></label>
+                <input type="text" id="petugas" placeholder="Nama Petugas">
+            </div>
+        </div>
+        <select id="status">
+            <option value="Proses">🟡 Status: Proses Gudang</option>
+            <option value="Transit">🔵 Status: Dalam Perjalanan (Transit)</option>
+            <option value="Selesai">🟢 Status: Selesai (Diterima)</option>
+        </select>
+        <button class="btn-save" onclick="tambahData()">💾 SIMPAN DATA PENGIRIMAN</button>
+    </div>
+
+    <div class="card">
+        <h3>📊 Rekapitulasi Data</h3>
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Waktu & Resi</th>
+                        <th>Customer & Penerima</th>
+                        <th>Petugas</th>
+                        <th>Status</th>
+                        <th>Aksi</th>
+                    </tr>
+                </thead>
+                <tbody id="tabelData"></tbody>
+            </table>
+        </div>
+        <button class="btn-csv" onclick="exportKeCSV()" style="margin-top: 15px;">📥 DOWNLOAD LAPORAN EXCEL (CSV)</button>
+    </div>
+
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+        <button onclick="salinData()" style="background:#64748b;">🔗 Salin Database</button>
+        <button onclick="imporData()" style="background:#64748b;">📥 Tempel Database</button>
+    </div>
+
+    <p style="text-align: center; font-size: 0.7rem; color: #94a3b8; margin-top: 30px;">
+        © 2026 PT Cakrawala Global Logistik | Logistic Management System v3.0
+    </p>
+</div>
+
+<script>
+    let db = JSON.parse(localStorage.getItem('cgl_v3_db')) || [];
+
+    function updateDashboard() {
+        document.getElementById('total').innerText = db.length;
+        document.getElementById('countProses').innerText = db.filter(i => i.status === 'Proses').length;
+        document.getElementById('countTransit').innerText = db.filter(i => i.status === 'Transit').length;
+        document.getElementById('countSelesai').innerText = db.filter(i => i.status === 'Selesai').length;
+    }
+
+    function renderTabel() {
+        const tabel = document.getElementById('tabelData');
+        tabel.innerHTML = '';
+        
+        db.forEach((item, index) => {
+            tabel.innerHTML += `<tr>
+                <td>
+                    <b>${item.resi}</b>
+                    <span class="time-stamp">⏰ ${item.waktuInput}</span>
+                </td>
+                <td>
+                    <div style="color:var(--accent); font-weight:bold;">Dari: ${item.customer}</div>
+                    <div>Ke: ${item.penerima}</div>
+                </td>
+                <td>${item.petugas}</td>
+                <td><span class="status-tag ${item.status}">${item.status}</span></td>
+                <td><button onclick="hapusData(${index})" style="background:none; color:red; border:none; cursor:pointer;">🗑️</button></td>
+            </tr>`;
+        });
+
+        localStorage.setItem('cgl_v3_db', JSON.stringify(db));
+        updateDashboard();
+    }
+
+    function tambahData() {
+        const customer = document.getElementById('customer').value;
+        const penerima = document.getElementById('penerima').value;
+        const resi = document.getElementById('resi').value.toUpperCase();
+        const petugas = document.getElementById('petugas').value;
+        const status = document.getElementById('status').value;
+
+        if (customer && penerima && resi && petugas) {
+            const sekarang = new Date();
+            const waktuInput = sekarang.toLocaleDateString('id-ID') + ' ' + sekarang.toLocaleTimeString('id-ID', {hour: '2-digit', minute:'2-digit'});
+            
+            db.unshift({ customer, penerima, resi, petugas, status, waktuInput });
+            renderTabel();
+            
+            // Reset form
+            document.getElementById('customer').value = '';
+            document.getElementById('penerima').value = '';
+            document.getElementById('resi').value = '';
+            document.getElementById('petugas').value = '';
+        } else {
+            alert("Harap semua kolom diisi dengan lengkap!");
+        }
+    }
+
+    function hapusData(index) {
+        if(confirm("Hapus data ini dari sistem?")) {
+            db.splice(index, 1);
+            renderTabel();
+        }
+    }
+
+    function exportKeCSV() {
+        if(db.length === 0) return alert("Data kosong.");
+        let csv = "\uFEFFTanggal & Waktu,No Resi,Customer(Pengirim),Penerima,Petugas Admin,Status\n";
+        db.forEach(r => {
+            csv += `"${r.waktuInput}","${r.resi}","${r.customer}","${r.penerima}","${r.petugas}","${r.status}"\n`;
+        });
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.setAttribute("download", "Laporan_CGL_Logistik.csv");
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    }
+
+    function salinData() {
+        navigator.clipboard.writeText(JSON.stringify(db));
+        alert("Seluruh Database telah disalin! Kirim teks ini ke tim Anda.");
+    }
+
+    function imporData() {
+        const input = prompt("Tempelkan data database di sini:");
+        if(input) {
+            try {
+                db = JSON.parse(input);
+                renderTabel();
+                alert("Database berhasil diperbarui!");
+            } catch(e) { alert("Format data tidak valid!"); }
+        }
+    }
+
+    renderTabel();
+</script>
+
+</body>
+</html>
